@@ -622,8 +622,9 @@ function renderAllDay(ev, showColour, dateIso, t, locale, feedPrefix = false) {
   const spanBadge = endLabel
     ? `<span class="all-day-span">&rarr; ${escapeHtml(endLabel)}</span>`
     : "";
+  const cancelled = ev.cancelled === true;
   return `
-    <div class="all-day" ${styleAttr}>
+    <div class="all-day${cancelled ? " is-cancelled" : ""}" ${styleAttr}>
       <span class="all-day-label">${escapeHtml(t("all_day", "ALL DAY"))}</span>
       <span class="all-day-title">${title}</span>
       ${spanBadge}
@@ -639,6 +640,10 @@ function renderTimed(ev, timeFormat, showColour, useSymbol, t, locale, feedPrefi
   // keep_past_today is on. Those rows drop the feed colour and paint
   // in muted ink so the eye lands on what is still to come.
   const past = ev.past === true;
+  // Issue #17: a cancelled event keeps its place, struck through, rather
+  // than vanishing; the server sets this from the feed's STATUS or the
+  // "Cancelled events matching" pattern.
+  const cancelled = ev.cancelled === true;
   const bg = past
     ? "var(--text-muted, var(--muted, #8A8678))"
     : showColour && ev.colour ? ev.colour : "var(--text-primary, #1B1A16)";
@@ -653,7 +658,7 @@ function renderTimed(ev, timeFormat, showColour, useSymbol, t, locale, feedPrefi
   const locPart = ev.location ? `<span class="rail-loc">${escapeHtml(ev.location)}</span>` : "";
   const sub = [untilPart, locPart].filter(Boolean).join(`<span class="rail-sep">·</span>`);
   return `
-    <div class="rail-row${past ? " is-past" : ""}">
+    <div class="rail-row${past ? " is-past" : ""}${cancelled ? " is-cancelled" : ""}">
       <div class="time-gutter">
         <span class="time-chip" ${chipStyle}>${escapeHtml(startChip || "")}</span>
       </div>
@@ -1048,6 +1053,16 @@ function styles(fontFamily) {
       }
       .rail-row.is-past .rail-node {
         color: var(--text-muted, var(--muted, #8A8678));
+      }
+      /* Issue #17: a cancelled event is struck through, title and the line
+         under it, and the time chip with it, so the slot reads as freed
+         at a glance. The line is drawn thick enough to survive e-ink. */
+      .rail-row.is-cancelled .rail-title,
+      .rail-row.is-cancelled .rail-sub,
+      .rail-row.is-cancelled .time-chip,
+      .all-day.is-cancelled .all-day-title {
+        text-decoration: line-through;
+        text-decoration-thickness: 0.1em;
       }
       /* location_style "line" / "short": keep the sub line to one row and
          trim the location with an ellipsis. The "until" part is fixed
