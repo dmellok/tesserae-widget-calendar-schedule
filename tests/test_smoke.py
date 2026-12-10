@@ -964,9 +964,90 @@ def test_options_panel_is_short_and_keeps_saved_cells() -> None:
     old = json.loads(
         (root / "tests" / "options_v0_13_3.json").read_text(encoding="utf-8")
     )
-    assert set(old) == set(by)
+    # Every option a saved cell can hold is still there; a new one
+    # (cancelled_pattern, 0.14.0) changes nothing a saved cell holds.
+    assert set(old) <= set(by)
     for name, was in old.items():
         o = by[name]
         assert o["type"] == was["type"] and o.get("default") == was["default"], name
         assert [c["value"] for c in o.get("choices", [])] == was["values"], name
     assert "—" not in json.dumps(m, ensure_ascii=False)
+
+
+# ----- cancelled events (#17) -----------------------------------------
+
+
+def _all_day_today(summary: str, **extra: Any) -> dict[str, Any]:
+    today = datetime.now(UTC).date()
+    return {
+        "summary": summary,
+        "start": today.isoformat(),
+        "end": (today + timedelta(days=1)).isoformat(),
+        "all_day": True,
+        "feed_name": "Work",
+        "feed_colour": "#abc",
+        **extra,
+    }
+
+
+def _cancelled(
+    options: dict[str, Any], events: list[dict[str, Any]]
+) -> dict[str, bool]:
+    app, _registry, core, _settings = _stub_app()
+    core.server_module.load_events.return_value = events
+    with patch.object(server, "current_app", app):
+        out = server.fetch(options={"days_ahead": "1", **options}, settings={}, ctx={})
+    return {
+        e["summary"]: e.get("cancelled", False)
+        for d in out["days"]
+        for e in d["events"]
+    }
+
+
+def test_a_cancelled_status_strikes_the_event_through_and_keeps_it() -> None:
+    events = [
+        _all_day_today("Standup", status="cancelled"),
+        _all_day_today("Review", status="confirmed"),
+        _all_day_today("Lunch"),
+    ]
+    assert _cancelled({}, events) == {"Standup": True, "Review": False, "Lunch": False}
+
+
+def test_the_pattern_matches_the_feed_name() -> None:
+    """Google Calendar can't mark an event cancelled; moving it to a calendar
+    named "Cancelled" can, and the whole feed then reads as cancelled."""
+    events = [
+        _all_day_today("Dentist", feed_name="Cancelled"),
+        _all_day_today("Gym", feed_name="Personal"),
+    ]
+    assert _cancelled({"cancelled_pattern": "^cancelled$"}, events) == {
+        "Dentist": True,
+        "Gym": False,
+    }
+
+
+def test_the_pattern_matches_the_title_and_the_description() -> None:
+    events = [
+        _all_day_today("[Cancelled] Offsite"),
+        _all_day_today("Board meeting", description="CANCELLED: moved to March"),
+        _all_day_today("Planning", description="Agenda attached"),
+    ]
+    assert _cancelled({"cancelled_pattern": r"cancell?ed"}, events) == {
+        "[Cancelled] Offsite": True,
+        "Board meeting": True,
+        "Planning": False,
+    }
+
+
+def test_an_invalid_pattern_is_matched_as_plain_text() -> None:
+    events = [_all_day_today("Talk [cancelled"), _all_day_today("Talk")]
+    assert _cancelled({"cancelled_pattern": "[cancelled"}, events) == {
+        "Talk [cancelled": True,
+        "Talk": False,
+    }
+
+
+def test_a_blank_pattern_marks_nothing() -> None:
+    events = [_all_day_today("Lunch", feed_name="Cancelled")]
+    for value in ("", "   "):
+        assert _cancelled({"cancelled_pattern": value}, events) == {"Lunch": False}

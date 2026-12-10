@@ -70,6 +70,36 @@ def _matches_keyword(row: dict[str, Any], keywords: list[str]) -> bool:
     return any(k in haystack for k in keywords)
 
 
+def _cancelled_pattern(raw: Any) -> re.Pattern[str] | None:
+    """The "cancelled events" pattern, case-insensitive, or None when blank.
+
+    Text that is not a valid regular expression is matched as plain text
+    rather than ignored, so "Cancelled (moved)" still works and nothing
+    silently stops matching."""
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    try:
+        return re.compile(text, re.IGNORECASE)
+    except re.error:
+        return re.compile(re.escape(text), re.IGNORECASE)
+
+
+def _is_cancelled(ev: dict[str, Any], pattern: re.Pattern[str] | None) -> bool:
+    """Cancelled in its feed (STATUS:CANCELLED, carried by calendar_core from
+    0.4.0), or matching the pattern on the feed's name, the title or the
+    description (issue #17). Moving an event to a calendar named
+    "Cancelled" is how Google Calendar users cancel one, hence the feed."""
+    if str(ev.get("status") or "").lower() == "cancelled":
+        return True
+    if pattern is None:
+        return False
+    return any(
+        pattern.search(str(ev.get(key) or ""))
+        for key in ("feed_name", "summary", "description")
+    )
+
+
 def _resolve_local_tz() -> ZoneInfo:
     """Read settings.app.timezone and return a ZoneInfo.
 
@@ -189,6 +219,7 @@ def fetch(
     except (TypeError, ValueError):
         max_total = 0
     show_title = bool(options.get("show_title", True))
+    cancelled_pattern = _cancelled_pattern(options.get("cancelled_pattern"))
 
     tz = _resolve_local_tz()
     now_local = datetime.now(tz)
@@ -274,6 +305,8 @@ def fetch(
         }
         if past:
             row["past"] = True
+        if _is_cancelled(ev, cancelled_pattern):
+            row["cancelled"] = True
         # Shortened before the keyword filters run, for the same reason
         # locations are only matched when shown: the filters must not
         # act on text the panel doesn't display.

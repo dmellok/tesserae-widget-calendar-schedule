@@ -1,7 +1,7 @@
 {
   "tesserae_compat": "1.x",
   "name": "Calendar, Schedule",
-  "version": "0.13.4",
+  "version": "0.14.0",
   "locales": [
     "en",
     "de",
@@ -131,6 +131,14 @@
       "label": "Only show events matching",
       "default": "",
       "help": "Words separated by commas. Leave blank for everything. When set, only events whose title or location contains one of these words are shown; any Hide words still apply on top.",
+      "advanced": true
+    },
+    {
+      "name": "cancelled_pattern",
+      "type": "string",
+      "label": "Cancelled events matching",
+      "default": "",
+      "help": "Events marked cancelled in their calendar are always struck through. For calendars that cannot mark one, such as Google Calendar, type a regular expression: an event whose calendar name, title or description matches it is struck through too. Case-insensitive. For example \"^cancelled\" catches a calendar named Cancelled that you move events into, and \"\\[cancelled\\]\" a title tagged [Cancelled]. Cancelled status and descriptions need a Tesserae version newer than 0.552.0; the calendar name and title work with any.",
       "advanced": true
     },
     {
