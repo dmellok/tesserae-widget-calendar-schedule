@@ -932,7 +932,10 @@ function styles(fontFamily) {
         gap: 0.5em;
         padding: 0.35em 0.65em;
         border-radius: 2px;
-        color: var(--surface, #FCFBF7);
+        /* Text on the feed colour. Not --surface: a canvas dashboard sets
+           that to transparent so the card lets the page show through, and
+           the title and ALL DAY went with it. */
+        color: var(--on-accent, #FCFBF7);
         font-weight: 800;
         font-size: 0.82em;
         white-space: nowrap;
@@ -982,7 +985,8 @@ function styles(fontFamily) {
         padding-top: 0.12em;
       }
       .time-chip {
-        color: var(--surface, #FCFBF7);
+        /* Same as .all-day: --surface is transparent on a canvas. */
+        color: var(--on-accent, #FCFBF7);
         font-weight: 800;
         font-size: calc(0.72em * var(--time-scale, 1));
         padding: 0.18em 0.36em;
