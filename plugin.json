@@ -1,7 +1,7 @@
 {
   "tesserae_compat": "1.x",
   "name": "Calendar, Schedule",
-  "version": "0.14.0",
+  "version": "0.14.1",
   "locales": [
     "en",
     "de",

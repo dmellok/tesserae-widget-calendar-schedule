@@ -1051,3 +1051,15 @@ def test_a_blank_pattern_marks_nothing() -> None:
     events = [_all_day_today("Lunch", feed_name="Cancelled")]
     for value in ("", "   "):
         assert _cancelled({"cancelled_pattern": value}, events) == {"Lunch": False}
+
+
+def test_text_on_a_colour_fill_does_not_use_surface() -> None:
+    """A canvas dashboard sets ``--surface`` to transparent on every widget
+    so the page shows through the card. Text drawn on a feed colour (the
+    all-day bar, the time chip) that took its colour from ``--surface``
+    vanished there, leaving empty bars. It uses ``--on-accent`` instead."""
+    import re
+
+    root = Path(__file__).resolve().parent.parent
+    src = (root / "client.js").read_text(encoding="utf-8")
+    assert not re.search(r"(?<![-\w])color:\s*var\(--surface\b", src)
