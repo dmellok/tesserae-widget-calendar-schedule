@@ -14,8 +14,20 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import server
+
+
+@pytest.fixture(autouse=True)
+def _use_stubbed_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Use the stub app's timezone even if a local Tesserae checkout is installed.
+
+    Its helper otherwise reads the developer's host zone outside a Flask context,
+    moving UTC fixtures across midnight.
+    """
+    monkeypatch.setitem(sys.modules, "app.tz_resolve", None)
 
 
 def _stub_calendar_core(events: list[dict[str, Any]]) -> MagicMock:
@@ -1063,3 +1075,23 @@ def test_text_on_a_colour_fill_does_not_use_surface() -> None:
     root = Path(__file__).resolve().parent.parent
     src = (root / "client.js").read_text(encoding="utf-8")
     assert not re.search(r"(?<![-\w])color:\s*var\(--surface\b", src)
+
+
+def test_colour_symbols_follow_effective_colour_and_respect_feed_symbols() -> None:
+    app, _registry, core, _settings = _stub_app()
+    core.server_module.load_events.return_value = [
+        _all_day_today("Team", feed_colour="#0000FF"),
+        _all_day_today("Private", feed_colour="#0000ff", feed_symbol="★"),
+        _all_day_today("Other", feed_colour="#ffaa00"),
+    ]
+
+    def symbols(**extra: Any) -> dict[str, str]:
+        opts = {"colour_symbols": {"#0000ff": " 💼 ", "bad": "?", "#ffaa00": 42}, **extra}
+        with patch.object(server, "current_app", app):
+            out = server.fetch(options=opts, settings={}, ctx={})
+        return {r["summary"]: r["symbol"] for d in out["days"] for r in d["events"]}
+
+    assert symbols(use_symbol_dot=True) == {"Team": "💼", "Private": "★", "Other": ""}
+    assert symbols()["Team"] == ""
+    assert symbols(use_symbol_dot=True, show_dot_color=False)["Team"] == ""
+    assert symbols(use_symbol_dot=True, colour_symbols="broken")["Team"] == ""

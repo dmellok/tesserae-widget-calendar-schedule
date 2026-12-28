@@ -62,6 +62,17 @@ Two colours in the same bucket get the same shape. The slices are 45 degrees wid
 
 All-day events render as a filled bar rather than a rail node, so they aren't affected. Turning off **Feed colour** drops the colour before the client sees it, which collapses every symbol back to the plain bullet.
 
+### Custom colour symbols
+
+Requires a Tesserae server that supports map options. Under **More options**,
+enable **Feed colour** and **Use symbol dots**, then add a **Colour symbols**
+entry. For example, set `#0000ff` to 💼. Hex keys ignore case. Enable event
+colours in Calendar Feeds to use an event's own colour where available.
+
+An explicit feed symbol takes priority. Otherwise a match sets the timed
+event marker or the all-day title prefix. Unmatched colours keep the usual
+behaviour. Remove an entry to restore it.
+
 ### Per-feed symbols
 
 From Tesserae 0.418.0, each feed in Settings → Widgets → Calendar Feeds takes an optional **Symbol** (an emoji or a short marker) beside its colour. When a feed has one, this widget draws it as the rail node of every timed event from that feed, whatever **Use symbol dots** is set to, and puts it in front of the title on all-day bars. Feeds without one behave as before. This is the way to tell calendars apart by choice rather than by colour bucket, and it works for Home Assistant calendars too.

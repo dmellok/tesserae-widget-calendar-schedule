@@ -205,6 +205,19 @@ def fetch(
         location_style = "full"
     show_dot_color = bool(options.get("show_dot_color", True))
     use_symbol_dot = bool(options.get("use_symbol_dot", False))
+    # Calendar Core resolves per-event colours into feed_colour when enabled.
+    # Keep this map separate from the events cache shared by other cells.
+    colour_symbols: dict[str, str] = {}
+    overrides = options.get("colour_symbols")
+    if use_symbol_dot and show_dot_color and isinstance(overrides, dict):
+        for colour, symbol in overrides.items():
+            if (
+                isinstance(colour, str)
+                and re.fullmatch(r"#[0-9a-fA-F]{6}", colour.strip())
+                and isinstance(symbol, str)
+                and symbol.strip()
+            ):
+                colour_symbols[colour.strip().lower()] = symbol.strip()
     feed_name_prefix = bool(options.get("feed_name_prefix", False))
     time_format = (options.get("time_format") or "auto").strip().lower()
     skip_empty_days = bool(options.get("skip_empty_days", True))
@@ -301,7 +314,8 @@ def fetch(
             # The feed's own marker from Calendar Feeds (Tesserae 0.418.0),
             # "" on older servers and on feeds without one. Kept separate
             # from the summary so the keyword filters never match it.
-            "symbol": str(ev.get("feed_symbol") or "").strip(),
+            "symbol": str(ev.get("feed_symbol") or "").strip()
+            or colour_symbols.get(str(ev.get("feed_colour") or "").lower(), ""),
         }
         if past:
             row["past"] = True
