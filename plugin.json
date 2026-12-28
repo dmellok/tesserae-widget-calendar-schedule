@@ -270,6 +270,18 @@
       "advanced": true
     },
     {
+      "name": "colour_symbols",
+      "type": "map",
+      "label": "Colour symbols",
+      "default": {},
+      "help": "Enter a feed or event colour such as #0000ff and a short symbol such as 💼. A symbol set on the feed takes priority.",
+      "show_if": {
+        "show_dot_color": true,
+        "use_symbol_dot": true
+      },
+      "advanced": true
+    },
+    {
       "name": "feed_name_prefix",
       "type": "boolean",
       "label": "Feed name before the title",
