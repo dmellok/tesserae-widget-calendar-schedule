@@ -939,14 +939,17 @@ function styles(fontFamily) {
         color: var(--text-muted, var(--muted, #8A8678));
       }
 
+      /* Plain blocks, as is .rail: Safari doesn't fragment a column flexbox
+         properly across CSS columns. It broke straight after the day header,
+         so a day could show as a bare header with its events clipped past the
+         last column, and it cut rows in half. */
       .all-day-stack {
-        display: flex;
-        flex-direction: column;
-        gap: 0.24em;
         /* v0.4.10: bumped from 0.44em so the first row breathes
            away from the day-header's thick border-bottom. */
         margin-top: 0.7em;
       }
+      /* 0.24em of the stack: divide out the 0.82em font-size of .all-day. */
+      .all-day-stack > .all-day + .all-day { margin-top: calc(0.24em / 0.82); }
       .all-day {
         display: flex;
         align-items: center;
@@ -988,8 +991,6 @@ function styles(fontFamily) {
       }
 
       .rail {
-        display: flex;
-        flex-direction: column;
         /* v0.4.10: matches .all-day-stack; keeps a consistent gap
            between the day-header rule and the first event row. */
         margin-top: 0.7em;
