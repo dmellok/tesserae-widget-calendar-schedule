@@ -240,14 +240,16 @@ export function colorToSymbol(hex) {
 
 export const SYMBOL_TABLE = { symbols: SYMBOLS, names: BUCKET_NAMES };
 
+function feedSymbol(ev) {
+  return typeof ev.symbol === "string" ? ev.symbol.trim() : "";
+}
+
 // v0.11.0: the rail node for a timed event. A symbol set on the feed in
 // Calendar Feeds wins outright: the operator chose it to mean "this
 // calendar", so it shows whether or not symbol dots are on. Without one,
 // use_symbol_dot picks a shape from the colour and otherwise the bullet.
 export function nodeFor(ev, useSymbol) {
-  const own = typeof ev.symbol === "string" ? ev.symbol.trim() : "";
-  if (own) return own;
-  return useSymbol ? colorToSymbol(ev.colour) : FALLBACK_SYMBOL;
+  return feedSymbol(ev) || (useSymbol ? colorToSymbol(ev.colour) : FALLBACK_SYMBOL);
 }
 
 // v0.13.0: the event title as the panel shows it. With feed_name_prefix
@@ -264,7 +266,7 @@ export function eventTitle(ev, t, feedPrefix = false) {
 // All-day events draw a bar instead of a rail node, so their feed symbol
 // goes in front of the title, matching the bundled calendar widgets.
 export function allDayTitle(ev, t, feedPrefix = false) {
-  const own = typeof ev.symbol === "string" ? ev.symbol.trim() : "";
+  const own = feedSymbol(ev);
   const title = eventTitle(ev, t, feedPrefix);
   return own ? `${own} ${title}` : title;
 }
@@ -651,6 +653,7 @@ function renderTimed(ev, timeFormat, showColour, useSymbol, t, locale, feedPrefi
   // so the colour-derived symbols collapse to the fallback bullet along with
   // the chip fill. A feed's own symbol is unaffected by that.
   const node = escapeHtml(nodeFor(ev, useSymbol));
+  const nodeClass = feedSymbol(ev) ? "rail-node rail-node--feed-symbol" : "rail-node";
   const chipStyle = `style="background:${escapeAttr(bg)}"`;
   // The location gets its own span so the one-line location styles can
   // clip it with an ellipsis while the "until" part stays whole.
@@ -662,7 +665,7 @@ function renderTimed(ev, timeFormat, showColour, useSymbol, t, locale, feedPrefi
       <div class="time-gutter">
         <span class="time-chip" ${chipStyle}>${escapeHtml(startChip || "")}</span>
       </div>
-      <div class="rail-spine"><span class="rail-node">${node}</span></div>
+      <div class="rail-spine"><span class="${nodeClass}">${node}</span></div>
       <div class="rail-content">
         <div class="rail-title">${title}</div>
         ${sub ? `<div class="rail-sub">${sub}</div>` : ""}
@@ -994,35 +997,36 @@ function styles(fontFamily) {
         white-space: nowrap;
         height: fit-content;
       }
-      /* The rail is a 2px vertical line running the full row height so
-         adjacent rows' rails abut into a continuous spine. The node dot
-         is absolutely positioned on the rail so it lines up with the
-         top of the title regardless of title wrap depth. */
+      /* The spine stretches across the row height. Keep the marker in
+         flow so its full width, including multi-character symbols,
+         determines how much space the rail needs. */
       .rail-spine {
+        --icon-size: calc(1em * var(--event-title-scale, 1));
+        --rail-ink: var(--border, #E5E1D6);
         flex: 0 0 auto;
-        width: 2px;
-        background: var(--border, #E5E1D6);
-        position: relative;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        min-width: 0.9em;
+        /* The chip and title padding already leave room for a 0.9em marker. */
+        margin-inline: calc(1px - 0.45em);
+        background: linear-gradient(var(--rail-ink), var(--rail-ink)) center / 2px 100% no-repeat;
       }
-      /* v0.6.0: the node is a glyph rather than a CSS circle, so the old
-         2px --surface border that used to knock the spine out from behind
-         the dot is gone. The --surface background does that job instead,
-         otherwise the spine draws straight through the hollow shapes. The
-         box is sized in em and centred with a 1px nudge for the spine's
-         own width, so it stays on the rail as the title-scale slider moves.
-         The font stack is pinned because the theme face may not carry the
-         geometric shapes, and a missing glyph renders as tofu. */
+      /* The surface masks the spine behind hollow shapes. */
       .rail-node {
-        position: absolute;
-        left: calc(-0.5em + 1px);
-        top: 0.1em;
-        width: 1em;
-        height: 1em;
+        min-width: 1em;
+        margin-top: 0.1em;
+        white-space: nowrap;
         line-height: 1;
         text-align: center;
         background: var(--surface, #FCFBF7);
         font-family: "DejaVu Sans", "Noto Sans Symbols 2", "Segoe UI Symbol", sans-serif;
-        font-size: 0.9em;
+        font-size: var(--icon-size);
+      }
+      /* Feed symbols use the same font as their all-day title prefix. */
+      .rail-node--feed-symbol {
+        font-family: inherit;
+        font-weight: 800;
       }
       .rail-content {
         flex: 1 1 0;

@@ -282,7 +282,7 @@ assert.equal(allDayTitle({ symbol: "🎒", summary: "Assembly", feed_name: "Scho
 const symbolDay = { date_iso: "2026-09-16", day_of_month: 16, month_short: "Sep", events: [
   { summary: "Standup", all_day: false, start_local: "2026-09-16T09:00:00", symbol: "💼", colour: "#ff0000" },
 ] };
-assert.ok(renderDay(symbolDay, "24h", true, false, "short", t, "en").includes('<span class="rail-node">💼</span>'), "renderDay draws the feed symbol as the node");
+assert.ok(renderDay(symbolDay, "24h", true, false, "short", t, "en").includes('<span class="rail-node rail-node--feed-symbol">💼</span>'), "renderDay draws the feed symbol as the node");
 console.log("symbol checks ok");
 
 // -- day header label scale (issue #14) ------------------------------------
@@ -329,3 +329,16 @@ render(defaultShadow, { cell: { options: { columns: "1" } }, data: { days: SCALE
 assert.match(defaultShadow.innerHTML, /--header-label-scale:1;/, "defaults to 1x");
 
 console.log("day header label scale checks ok");
+
+// Timed icons use the same font size as the event title.
+const titleScaleShadow = newShadow();
+render(titleScaleShadow, {
+  cell: { options: { columns: "1", event_title_scale: 2 } },
+  data: { days: [symbolDay] },
+});
+assert.match(titleScaleShadow.innerHTML, /--event-title-scale:2;/);
+assert.match(titleScaleShadow.innerHTML, /\.rail-spine \{\s*--icon-size: calc\(1em \* var\(--event-title-scale, 1\)\);/);
+assert.match(titleScaleShadow.innerHTML, /\.rail-node \{[^}]*font-size: var\(--icon-size\);/);
+assert.match(titleScaleShadow.innerHTML, /\.rail-node--feed-symbol \{\s*font-family: inherit;\s*font-weight: 800;/);
+
+console.log("timed icon title scale checks ok");
