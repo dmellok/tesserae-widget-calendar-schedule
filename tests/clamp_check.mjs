@@ -11,6 +11,7 @@ import render, {
   allDayEndBadge,
   allDayTitle,
   eventTitle,
+  inkOn,
   clampScale,
   colorBucket,
   colorToSymbol,
@@ -329,3 +330,29 @@ render(defaultShadow, { cell: { options: { columns: "1" } }, data: { days: SCALE
 assert.match(defaultShadow.innerHTML, /--header-label-scale:1;/, "defaults to 1x");
 
 console.log("day header label scale checks ok");
+
+// inkOn: text on a feed colour is black or white, whichever reads better.
+assert.equal(inkOn("#fffb00"), "#000000", "yellow takes black");
+assert.equal(inkOn("#FFECD5"), "#000000", "pale tints take black, case-insensitive");
+assert.equal(inkOn("#ffffff"), "#000000");
+assert.equal(inkOn("#000000"), "#FFFFFF");
+assert.equal(inkOn("#b51a00"), "#FFFFFF", "dark red takes white");
+assert.equal(inkOn("#1a237e"), "#FFFFFF", "navy takes white");
+for (const bad of [undefined, null, "", "yellow", "#ff0", "#fffb00;x"]) {
+  assert.equal(inkOn(bad), null, `${bad} keeps the theme's --on-accent`);
+}
+
+const inkDay = (extra) => ({
+  date_iso: "2026-08-19",
+  events: [
+    { summary: "Holiday", all_day: true, colour: "#fffb00" },
+    { summary: "Standup", all_day: false, start_local: "2026-08-19T09:00:00", colour: "#fffb00", ...extra },
+  ],
+});
+const inkHtml = (showColour, extra) => renderDay(inkDay(extra), "24h", showColour, false, "short", T, "en");
+assert.match(inkHtml(true), /class="all-day" style="background:#fffb00;color:#000000"/, "all-day bar");
+assert.match(inkHtml(true), /class="time-chip" style="background:#fffb00;color:#000000"/, "time chip");
+assert.doesNotMatch(inkHtml(false), /;color:#/, "feed colour off keeps the theme pairing");
+assert.match(inkHtml(true, { past: true }), /class="time-chip" style="background:var\(--text-muted[^"]*\)"/, "a past chip stays muted");
+
+console.log("text on feed colour checks ok");

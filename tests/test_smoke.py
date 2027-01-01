@@ -1095,3 +1095,16 @@ def test_colour_symbols_follow_effective_colour_and_respect_feed_symbols() -> No
     assert symbols()["Team"] == ""
     assert symbols(use_symbol_dot=True, show_dot_color=False)["Team"] == ""
     assert symbols(use_symbol_dot=True, colour_symbols="broken")["Team"] == ""
+
+
+def test_event_lists_are_not_flex_containers() -> None:
+    """Safari doesn't fragment a column flexbox across CSS columns: it broke
+    straight after the day header, so a day showed as a bare header with its
+    events clipped past the last column."""
+    import re
+
+    src = (Path(__file__).resolve().parent.parent / "client.js").read_text(encoding="utf-8")
+    for cls in ("all-day-stack", "rail"):
+        rule = re.search(rf"^      \.{cls} \{{(.*?)\}}", src, re.M | re.S)
+        assert rule, cls
+        assert "display:" not in rule.group(1), cls

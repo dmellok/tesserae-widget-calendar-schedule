@@ -238,6 +238,29 @@ export function colorToSymbol(hex) {
   return SYMBOLS[colorBucket(hex)];
 }
 
+// Black or white, whichever has the higher WCAG contrast against a feed
+// colour, so a yellow bar gets black text and a navy one white. Null when the
+// colour isn't #rrggbb: the caller then keeps the theme's --on-accent.
+export function inkOn(hex) {
+  if (typeof hex !== "string" || !HEX6.test(hex)) return null;
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const whiteContrast = 1.05 / (luminance + 0.05);
+  const blackContrast = (luminance + 0.05) / 0.05;
+  return blackContrast >= whiteContrast ? "#000000" : "#FFFFFF";
+}
+
+// Inline style for text sitting on a fill. Only a feed colour needs its text
+// colour worked out; the theme's own inks already pair with --on-accent.
+function fillStyle(feedColour, themeFill) {
+  if (!feedColour) return `style="background:${themeFill}"`;
+  const ink = inkOn(feedColour);
+  return `style="background:${escapeAttr(feedColour)}${ink ? `;color:${ink}` : ""}"`;
+}
+
 export const SYMBOL_TABLE = { symbols: SYMBOLS, names: BUCKET_NAMES };
 
 // v0.11.0: the rail node for a timed event. A symbol set on the feed in
@@ -616,8 +639,7 @@ export function renderDay(day, timeFormat, showColour, useSymbol, labelStyle, t,
 
 function renderAllDay(ev, showColour, dateIso, t, locale, feedPrefix = false) {
   const title = escapeHtml(allDayTitle(ev, t, feedPrefix));
-  const bg = showColour && ev.colour ? ev.colour : "var(--text-primary, #1B1A16)";
-  const styleAttr = `style="background:${escapeAttr(bg)}"`;
+  const styleAttr = fillStyle(showColour && ev.colour, "var(--text-primary, #1B1A16)");
   const endLabel = allDayEndBadge(ev, dateIso, locale);
   const spanBadge = endLabel
     ? `<span class="all-day-span">&rarr; ${escapeHtml(endLabel)}</span>`
@@ -644,14 +666,13 @@ function renderTimed(ev, timeFormat, showColour, useSymbol, t, locale, feedPrefi
   // than vanishing; the server sets this from the feed's STATUS or the
   // "Cancelled events matching" pattern.
   const cancelled = ev.cancelled === true;
-  const bg = past
-    ? "var(--text-muted, var(--muted, #8A8678))"
-    : showColour && ev.colour ? ev.colour : "var(--text-primary, #1B1A16)";
+  const chipStyle = past
+    ? fillStyle(null, "var(--text-muted, var(--muted, #8A8678))")
+    : fillStyle(showColour && ev.colour, "var(--text-primary, #1B1A16)");
   // ev.colour is already None-ed out server-side when show_dot_color is off,
   // so the colour-derived symbols collapse to the fallback bullet along with
   // the chip fill. A feed's own symbol is unaffected by that.
   const node = escapeHtml(nodeFor(ev, useSymbol));
-  const chipStyle = `style="background:${escapeAttr(bg)}"`;
   // The location gets its own span so the one-line location styles can
   // clip it with an ellipsis while the "until" part stays whole.
   const untilPart = endLabel ? `<span class="rail-until">${escapeHtml(t("until", "until"))} ${escapeHtml(endLabel)}</span>` : "";
@@ -918,21 +939,25 @@ function styles(fontFamily) {
         color: var(--text-muted, var(--muted, #8A8678));
       }
 
+      /* Plain blocks, as is .rail: Safari doesn't fragment a column flexbox
+         properly across CSS columns. It broke straight after the day header,
+         so a day could show as a bare header with its events clipped past the
+         last column, and it cut rows in half. */
       .all-day-stack {
-        display: flex;
-        flex-direction: column;
-        gap: 0.24em;
         /* v0.4.10: bumped from 0.44em so the first row breathes
            away from the day-header's thick border-bottom. */
         margin-top: 0.7em;
       }
+      /* 0.24em of the stack: divide out the 0.82em font-size of .all-day. */
+      .all-day-stack > .all-day + .all-day { margin-top: calc(0.24em / 0.82); }
       .all-day {
         display: flex;
         align-items: center;
         gap: 0.5em;
         padding: 0.35em 0.65em;
         border-radius: 2px;
-        /* Text on the feed colour. Not --surface: a canvas dashboard sets
+        /* Text on the ink fill; a feed colour sets its own black or white
+           inline (see inkOn). Not --surface: a canvas dashboard sets
            that to transparent so the card lets the page show through, and
            the title and ALL DAY went with it. */
         color: var(--on-accent, #FCFBF7);
@@ -966,8 +991,6 @@ function styles(fontFamily) {
       }
 
       .rail {
-        display: flex;
-        flex-direction: column;
         /* v0.4.10: matches .all-day-stack; keeps a consistent gap
            between the day-header rule and the first event row. */
         margin-top: 0.7em;
