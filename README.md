@@ -54,7 +54,7 @@ Under **More options**:
 - **Day header size** and **Day label size**: the first multiplies the whole day header (date number, weekday, month, week number) together, so the parts keep their proportions. The second scales only the weekday / month / week labels and leaves the date number alone, which is how you fix labels that read too small beside the number. At `2.0` the weekday sits at roughly the proportion the continued-day breadcrumb uses. Both default to `1.0`.
 - **Event title size**, **Event time size** and **Day spacing**: multipliers on the event text and the padding around each day block.
 
-Feed colour is carried by the start-time chip and the all-day bar. Turning off **Feed colour** replaces the chip fill with ink for 1-bit panels.
+Feed colour is carried by the start-time chip and the all-day bar. Text on it is black or white, whichever contrasts more with the colour. Turning off **Feed colour** replaces the chip fill with ink for 1-bit panels.
 
 **Use symbol dots** sorts each feed colour into one of 19 buckets (3 greyscale levels, then 8 hue slices each split by saturation) and draws that bucket's shape. Hollow shapes are the washed-out half of each hue, solid the vivid half.
 
